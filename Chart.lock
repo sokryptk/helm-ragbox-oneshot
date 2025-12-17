@@ -6,4 +6,4 @@ dependencies:
   repository: https://otwld.github.io/ollama-helm
   version: 1.36.0
 digest: sha256:cbda73811a0618cacc9c09ca83a4ea1454778a598d401e63bfc91569cc3bb0bd
-generated: "2025-12-18T02:41:19.598093+05:30"
+generated: "2025-12-18T03:00:53.890899+05:30"

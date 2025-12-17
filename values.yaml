@@ -47,8 +47,9 @@ ollama:
   enabled: true
   ollama:
     models:
-      - nomic-embed-text
-      - tinyllama
+      pull:
+        - nomic-embed-text
+        - tinyllama
 
 # RAG API settings
 ragapi:
