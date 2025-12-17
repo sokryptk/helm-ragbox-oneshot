@@ -1,0 +1,26 @@
+apiVersion: v2
+name: ragbox
+description: RAG-in-a-box - Vector DB + LLM + RAG API in one helm install
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
+keywords:
+  - rag
+  - llm
+  - vector-database
+  - ollama
+  - qdrant
+maintainers:
+  - name: sokryptk
+home: https://github.com/sokryptk/helm-ragbox
+sources:
+  - https://github.com/sokryptk/helm-ragbox
+dependencies:
+  - name: qdrant
+    version: 1.16.2
+    repository: https://qdrant.github.io/qdrant-helm
+    condition: qdrant.enabled
+  - name: ollama
+    version: 1.36.0
+    repository: https://otwld.github.io/ollama-helm
+    condition: ollama.enabled

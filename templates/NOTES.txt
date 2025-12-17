@@ -1,0 +1,19 @@
+RAGBox deployed successfully!
+
+Components:
+- Vector DB ({{ .Values.vectordb.type }}): {{ include "ragbox.vectordbUrl" . }}
+- LLM ({{ .Values.llm.type }}): {{ include "ragbox.llmUrl" . }}
+- RAG API: http://{{ include "ragbox.fullname" . }}-api:{{ .Values.service.port }}
+
+Port-forward to access:
+  kubectl port-forward svc/{{ include "ragbox.fullname" . }}-api {{ .Values.service.port }}:{{ .Values.service.port }}
+
+Usage:
+  # Ingest a document
+  curl -X POST http://localhost:{{ .Values.service.port }}/ingest \
+    -F "file=@document.pdf"
+
+  # Query
+  curl -X POST http://localhost:{{ .Values.service.port }}/query \
+    -H "Content-Type: application/json" \
+    -d '{"question": "What is this document about?"}'

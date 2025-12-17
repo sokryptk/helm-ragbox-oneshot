@@ -1,0 +1,13 @@
+:root {
+  --bg: #0a0a0a;
+  --surface: #141414;
+  --border: #222;
+  --text: #e5e5e5;
+  --muted: #666;
+  --accent: #3b82f6;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { -webkit-font-smoothing: antialiased; }
+body { font-family: system-ui, sans-serif; background: var(--bg); color: var(--text); }
+#root { height: 100vh; }

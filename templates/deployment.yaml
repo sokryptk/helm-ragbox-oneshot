@@ -1,0 +1,47 @@
+{{- if .Values.ragapi.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "ragbox.fullname" . }}-api
+  labels:
+    {{- include "ragbox.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.ragapi.replicaCount }}
+  selector:
+    matchLabels:
+      {{- include "ragbox.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "ragbox.selectorLabels" . | nindent 8 }}
+    spec:
+      containers:
+        - name: ragapi
+          image: "{{ .Values.ragapi.image.repository }}:{{ .Values.ragapi.image.tag }}"
+          imagePullPolicy: {{ .Values.ragapi.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: 8000
+              protocol: TCP
+          envFrom:
+            - configMapRef:
+                name: {{ include "ragbox.fullname" . }}-config
+            {{- if or .Values.llm.apiKey .Values.embeddings.apiKey }}
+            - secretRef:
+                name: {{ include "ragbox.fullname" . }}-secrets
+            {{- end }}
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 30
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          resources:
+            {{- toYaml .Values.ragapi.resources | nindent 12 }}
+{{- end }}

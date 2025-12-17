@@ -1,0 +1,86 @@
+# Vector Database - pick one
+vectordb:
+  # qdrant | milvus | weaviate | chroma | external
+  type: qdrant
+  # For external: provide URL
+  externalUrl: ""
+
+# LLM Backend - pick one
+llm:
+  # ollama | vllm | openai | external
+  type: ollama
+  # For openai/external: provide URL and key
+  externalUrl: ""
+  apiKey: ""
+  model: tinyllama
+
+# Embeddings - pick one
+embeddings:
+  # ollama | openai | external
+  type: ollama
+  # For openai/external: provide URL and key
+  externalUrl: ""
+  apiKey: ""
+  model: nomic-embed-text
+
+# Qdrant settings (if vectordb.type=qdrant)
+qdrant:
+  enabled: true
+  replicaCount: 1
+  persistence:
+    size: 10Gi
+
+# Milvus settings (if vectordb.type=milvus)
+milvus:
+  enabled: false
+
+# Weaviate settings (if vectordb.type=weaviate)
+weaviate:
+  enabled: false
+
+# Chroma settings (if vectordb.type=chroma)
+chroma:
+  enabled: false
+
+# Ollama settings (if llm.type=ollama or embeddings.type=ollama)
+ollama:
+  enabled: true
+  ollama:
+    models:
+      - nomic-embed-text
+      - tinyllama
+
+# RAG API settings
+ragapi:
+  enabled: true
+  replicaCount: 1
+  image:
+    repository: ghcr.io/sokryptk/ragbox-api
+    tag: "0.1.0"
+    pullPolicy: IfNotPresent
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+  config:
+    chunkSize: 500
+    chunkOverlap: 50
+    topK: 5  # number of chunks to retrieve
+
+service:
+  type: ClusterIP
+  port: 8000
+
+ingress:
+  enabled: false
+  className: ""
+  annotations: {}
+  hosts:
+    - host: ragbox.local
+      paths:
+        - path: /
+          pathType: Prefix
+  tls: []

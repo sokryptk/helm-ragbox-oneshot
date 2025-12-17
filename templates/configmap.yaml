@@ -1,0 +1,21 @@
+{{- if .Values.ragapi.enabled }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "ragbox.fullname" . }}-config
+  labels:
+    {{- include "ragbox.labels" . | nindent 4 }}
+data:
+  VECTORDB_TYPE: {{ .Values.vectordb.type | quote }}
+  VECTORDB_HOST: {{ include "ragbox.vectordbHost" . | quote }}
+  VECTORDB_URL: {{ include "ragbox.vectordbUrl" . | quote }}
+  LLM_TYPE: {{ .Values.llm.type | quote }}
+  LLM_URL: {{ include "ragbox.llmUrl" . | quote }}
+  LLM_MODEL: {{ .Values.llm.model | quote }}
+  EMBEDDINGS_TYPE: {{ .Values.embeddings.type | quote }}
+  EMBEDDINGS_URL: {{ include "ragbox.embeddingsUrl" . | quote }}
+  EMBEDDINGS_MODEL: {{ .Values.embeddings.model | quote }}
+  CHUNK_SIZE: {{ .Values.ragapi.config.chunkSize | quote }}
+  CHUNK_OVERLAP: {{ .Values.ragapi.config.chunkOverlap | quote }}
+  TOP_K: {{ .Values.ragapi.config.topK | quote }}
+{{- end }}
