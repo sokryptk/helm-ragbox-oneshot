@@ -1,5 +1,7 @@
-import { useState, useRef, useEffect, useCallback, type KeyboardEvent, type ChangeEvent } from 'react'
-import './App.css'
+import { useState, useRef, useEffect, useCallback } from 'react'
+import type { KeyboardEvent, ChangeEvent } from 'react'
+import { Box, Group, Title, Button, Textarea, Stack, Paper, Text, FileButton, Loader } from '@mantine/core'
+import { notifications } from '@mantine/notifications'
 
 type MessageRole = 'user' | 'assistant' | 'system'
 
@@ -7,14 +9,6 @@ interface Message {
   id: string
   role: MessageRole
   content: string
-}
-
-interface ChatCompletionResponse {
-  choices: Array<{ message: { content: string } }>
-}
-
-interface IngestResponse {
-  message: string
 }
 
 const generateId = () => crypto.randomUUID()
@@ -27,7 +21,7 @@ async function sendChatRequest(messages: Message[]): Promise<string> {
     body: JSON.stringify({ model: 'ragbox', messages: payload }),
   })
   if (!res.ok) throw new Error(`HTTP ${res.status}`)
-  const data: ChatCompletionResponse = await res.json()
+  const data = await res.json()
   return data.choices[0]?.message?.content ?? ''
 }
 
@@ -36,7 +30,7 @@ async function ingestFile(file: File): Promise<string> {
   form.append('file', file)
   const res = await fetch('/ingest', { method: 'POST', body: form })
   if (!res.ok) throw new Error(`HTTP ${res.status}`)
-  const data: IngestResponse = await res.json()
+  const data = await res.json()
   return data.message
 }
 
@@ -45,7 +39,6 @@ export default function App() {
   const [input, setInput] = useState('')
   const [pending, setPending] = useState(false)
   const scrollRef = useRef<HTMLDivElement>(null)
-  const inputRef = useRef<HTMLTextAreaElement>(null)
 
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: 'smooth' })
@@ -70,27 +63,24 @@ export default function App() {
       const reply = await sendChatRequest(allMessages)
       appendMessage('assistant', reply || 'No response')
     } catch (err) {
-      appendMessage('assistant', `Error: ${err instanceof Error ? err.message : 'Unknown error'}`)
+      notifications.show({ color: 'red', title: 'Error', message: String(err) })
     } finally {
       setPending(false)
-      inputRef.current?.focus()
     }
   }, [input, pending, messages, appendMessage])
 
-  const handleUpload = useCallback(async (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]
+  const handleUpload = useCallback(async (file: File | null) => {
     if (!file) return
-    e.target.value = ''
 
-    appendMessage('system', `Uploading ${file.name}...`)
+    notifications.show({ id: 'upload', loading: true, title: 'Uploading', message: file.name, autoClose: false })
 
     try {
       const result = await ingestFile(file)
-      appendMessage('system', result)
+      notifications.update({ id: 'upload', loading: false, color: 'green', title: 'Success', message: result, autoClose: 3000 })
     } catch (err) {
-      appendMessage('system', `Upload failed: ${err instanceof Error ? err.message : 'Unknown error'}`)
+      notifications.update({ id: 'upload', loading: false, color: 'red', title: 'Failed', message: String(err), autoClose: 3000 })
     }
-  }, [appendMessage])
+  }, [])
 
   const handleKeyDown = useCallback((e: KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === 'Enter' && !e.shiftKey) {
@@ -100,43 +90,57 @@ export default function App() {
   }, [handleSend])
 
   return (
-    <div className="container">
-      <header className="header">
-        <h1 className="title">RAGBox</h1>
-        <label className="upload">
-          <span>Upload</span>
-          <input type="file" accept=".txt,.md,.json,.csv" onChange={handleUpload} />
-        </label>
-      </header>
+    <Box h="100vh" display="flex" style={{ flexDirection: 'column' }}>
+      <Group p="md" justify="space-between" style={{ borderBottom: '1px solid var(--mantine-color-dark-4)' }}>
+        <Title order={4}>RAGBox</Title>
+        <FileButton onChange={handleUpload} accept=".txt,.md,.json,.csv">
+          {(props) => <Button variant="default" size="xs" {...props}>Upload</Button>}
+        </FileButton>
+      </Group>
 
-      <main className="chat" ref={scrollRef}>
+      <Box ref={scrollRef} flex={1} p="md" style={{ overflowY: 'auto' }}>
         {messages.length === 0 ? (
-          <div className="empty">Upload a document and ask questions</div>
+          <Text c="dimmed" ta="center" mt="xl">Upload a document and ask questions</Text>
         ) : (
-          messages.map(msg => (
-            <div key={msg.id} className={`message message--${msg.role}`}>
-              {msg.content}
-            </div>
-          ))
+          <Stack gap="sm">
+            {messages.map(msg => (
+              <Paper
+                key={msg.id}
+                p="sm"
+                radius="md"
+                bg={msg.role === 'user' ? 'blue' : msg.role === 'assistant' ? 'dark.6' : 'transparent'}
+                style={{
+                  alignSelf: msg.role === 'user' ? 'flex-end' : msg.role === 'assistant' ? 'flex-start' : 'center',
+                  maxWidth: '75%'
+                }}
+              >
+                <Text size="sm" style={{ whiteSpace: 'pre-wrap' }}>{msg.content}</Text>
+              </Paper>
+            ))}
+            {pending && (
+              <Group gap="xs">
+                <Loader size="xs" />
+                <Text size="sm" c="dimmed">Thinking...</Text>
+              </Group>
+            )}
+          </Stack>
         )}
-        {pending && <div className="message message--assistant message--pending">Thinking...</div>}
-      </main>
+      </Box>
 
-      <footer className="input-bar">
-        <textarea
-          ref={inputRef}
-          className="input"
+      <Group p="md" gap="sm" style={{ borderTop: '1px solid var(--mantine-color-dark-4)' }}>
+        <Textarea
+          flex={1}
           value={input}
-          onChange={e => setInput(e.target.value)}
+          onChange={(e: ChangeEvent<HTMLTextAreaElement>) => setInput(e.target.value)}
           onKeyDown={handleKeyDown}
           placeholder="Ask a question..."
-          rows={1}
+          autosize
+          minRows={1}
+          maxRows={4}
           disabled={pending}
         />
-        <button className="send" onClick={handleSend} disabled={pending || !input.trim()}>
-          Send
-        </button>
-      </footer>
-    </div>
+        <Button onClick={handleSend} disabled={pending || !input.trim()}>Send</Button>
+      </Group>
+    </Box>
   )
 }
